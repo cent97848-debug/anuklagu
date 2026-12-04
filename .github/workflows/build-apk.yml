@@ -1,0 +1,86 @@
+name: Build APK N0 (dari zip)
+
+# Repo cukup berisi 1 file .zip proyek (tidak perlu diekstrak) + file workflow ini.
+# Workflow mengekstrak zip-nya sendiri di server lalu membangun APK.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "*.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip proyek
+        id: extract
+        run: |
+          set -e
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "::error::Tidak ada file .zip di root repo"
+            exit 1
+          fi
+          echo "Memakai: $ZIP"
+          mkdir -p _proj
+          unzip -q "$ZIP" -d _proj
+          SETTINGS=$(find _proj -name settings.gradle.kts -not -path '*/__MACOSX/*' | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::settings.gradle.kts tidak ditemukan di dalam zip"
+            exit 1
+          fi
+          DIR=$(dirname "$SETTINGS")
+          echo "Proyek: $DIR"
+          ls -la "$DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ steps.extract.outputs.dir }}
+
+      - name: Tes inti mesin (komputer)
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: cargo test -p akuhanya_core
+
+      - name: Pasang cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Info NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          ls "$ANDROID_NDK_HOME" | head
+
+      - name: Build library Rust (arm64)
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: cargo ndk --platform 26 -t arm64-v8a -o app/src/main/jniLibs build --release -p akuhanya_n0
+
+      - name: Cek library ada di jniLibs
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: ls -l app/src/main/jniLibs/arm64-v8a
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build APK
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: akuhanya-n0-apk
+          path: ${{ steps.extract.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
