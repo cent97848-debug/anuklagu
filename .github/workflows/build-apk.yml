@@ -1,4 +1,4 @@
-name: Build APK N0 (dari zip)
+name: Build APK akuhanya-native (dari zip)
 
 # Repo cukup berisi 1 file .zip proyek (tidak perlu diekstrak) + file workflow ini.
 # Workflow mengekstrak zip-nya sendiri di server lalu membangun APK.
@@ -49,7 +49,7 @@ jobs:
 
       - name: Tes inti mesin (komputer)
         working-directory: ${{ steps.extract.outputs.dir }}
-        run: cargo test -p akuhanya_core
+        run: cargo test --workspace
 
       - name: Pasang cargo-ndk
         run: cargo install cargo-ndk --locked
@@ -82,5 +82,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: akuhanya-n0-apk
+          name: akuhanya-native-apk
           path: ${{ steps.extract.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
