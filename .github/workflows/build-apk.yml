@@ -49,7 +49,17 @@ jobs:
 
       - name: Tes inti mesin (komputer)
         working-directory: ${{ steps.extract.outputs.dir }}
-        run: cargo test --workspace
+        shell: bash
+        run: |
+          set +e
+          cargo test --workspace --no-fail-fast 2>&1 | tee /tmp/cargo-test.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # Ringkasan galat jadi satu annotation (terbaca juga lewat API), exit code tetap asli.
+            msg=$(grep -E "^error|^test .*FAILED|panicked at|^---- |^failures:|assertion|left:|right:|could not|failed to" /tmp/cargo-test.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=cargo test gagal::${msg}"
+          fi
+          exit $code
 
       - name: Pasang cargo-ndk
         run: cargo install cargo-ndk --locked
