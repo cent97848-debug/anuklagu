@@ -73,6 +73,16 @@ jobs:
         working-directory: ${{ steps.extract.outputs.dir }}
         run: cargo ndk --platform 26 -t arm64-v8a -o app/src/main/jniLibs build --release -p akuhanya_n0
 
+      # N5a: Signalsmith Stretch (C++) membuat libakuhanya_n0.so butuh libc++_shared.so; tanpa ini app gagal memuat mesin.
+      - name: Salin libc++_shared.so (NDK) ke jniLibs
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: |
+          set -e
+          LIB=$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -path '*aarch64-linux-android/libc++_shared.so' | head -n 1)
+          echo "libc++_shared: $LIB"
+          test -n "$LIB"
+          cp "$LIB" app/src/main/jniLibs/arm64-v8a/
+
       - name: Cek library ada di jniLibs
         working-directory: ${{ steps.extract.outputs.dir }}
         run: ls -l app/src/main/jniLibs/arm64-v8a
