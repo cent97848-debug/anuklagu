@@ -1,0 +1,162 @@
+diff -ruN -x target -x '*.orig' /tmp/orig/engine-core/src/arrange.rs work/engine-core/src/arrange.rs
+--- a/engine-core/src/arrange.rs	2026-12-07 05:00:48.000000000 +0000
++++ b/engine-core/src/arrange.rs	2026-12-08 00:15:33.854927317 +0000
+@@ -125,6 +125,10 @@
+     Remove { id: ClipId },
+     /// Ganti daerah loop (`None` mematikan loop).
+     SetLoop(Option<LoopRegion>),
++    /// Ujung clip Pattern paling akhir (frame; 0 = tidak ada pattern). Pattern tidak ada di
++    /// daftar clip audio, jadi ujungnya dilaporkan terpisah supaya akhir lagu dan loop ikut
++    /// memanjang. Dijepit ke `MAX_FRAME`.
++    SetTail { end: u64 },
+ }
+ 
+ /// Alasan sebuah edit ditolak. Keadaan susunan tidak berubah sama sekali.
+@@ -183,6 +187,8 @@
+     loop_region: Option<LoopRegion>,
+     /// Panjang bar (frame) kalau akhir lagu / loop mengikuti clip (seperti web); `None` = loop tetap.
+     follow_bar: Option<u64>,
++    /// Ujung clip Pattern paling akhir (frame); ikut menentukan `end_frame` (0 = tanpa pattern).
++    tail: u64,
+     /// Tempo hidup (milli-BPM) untuk kompilasi clip Auto (N5c).
+     live_milli_bpm: u32,
+     /// Sample turunan yang sudah ada di bank (N5c): kunci dan nomor sample-nya.
+@@ -198,6 +204,7 @@
+             next_id: 0,
+             loop_region: None,
+             follow_bar: None,
++            tail: 0,
+             live_milli_bpm: Tempo::DEFAULT.milli_bpm(),
+             derived: Vec::new(),
+         }
+@@ -259,14 +266,20 @@
+         self.refit_loop();
+     }
+ 
+-    /// Akhir lagu menurut clip: ujung clip paling akhir (termasuk yang di-mute) dibulatkan ke atas
+-    /// ke bar, minimal 1 bar. `None` kalau `follow_clips` belum dipanggil.
++    /// Akhir lagu menurut clip: ujung clip paling akhir (termasuk yang di-mute) dan ujung clip
++    /// Pattern (`SetTail`), dibulatkan ke atas ke bar, minimal 1 bar. `None` kalau `follow_clips`
++    /// belum dipanggil.
+     pub fn end_frame(&self) -> Option<u64> {
+         let bar = self.follow_bar?;
+-        let last = self.items.iter().map(|i| i.start + i.len).max().unwrap_or(0);
++        let last = self.items.iter().map(|i| i.start + i.len).max().unwrap_or(0).max(self.tail);
+         Some(last.div_ceil(bar).max(1) * bar)
+     }
+ 
++    /// Ujung clip Pattern paling akhir yang tercatat (frame).
++    pub fn tail(&self) -> u64 {
++        self.tail
++    }
++
+     fn refit_loop(&mut self) {
+         if let (Some(end), Some(_)) = (self.end_frame(), self.loop_region) {
+             self.loop_region = Some(LoopRegion { start: 0, end: end.min(MAX_FRAME) });
+@@ -563,6 +576,10 @@
+                 self.loop_region = l;
+                 Ok(None)
+             }
++            Edit::SetTail { end } => {
++                self.tail = end.min(MAX_FRAME);
++                Ok(None)
++            }
+         }
+     }
+ 
+diff -ruN -x target -x '*.orig' /tmp/orig/engine-core/tests/arrange.rs work/engine-core/tests/arrange.rs
+--- a/engine-core/tests/arrange.rs	2026-12-07 05:00:48.000000000 +0000
++++ b/engine-core/tests/arrange.rs	2026-12-08 00:16:03.325209694 +0000
+@@ -500,3 +500,28 @@
+     a.apply(Edit::Resize { id, len: 100 }).unwrap();
+     assert_eq!(a.loop_region(), None, "loop mati tetap mati");
+ }
++
++#[test]
++fn pattern_tail_extends_song_end_and_loop() {
++    // Hanya pattern (tanpa clip audio): akhir lagu harus mengikuti ujung pattern, bukan 1 bar.
++    let mut a = Arrangement::new(vec![10_000]);
++    a.follow_clips(1_000);
++    a.apply(Edit::SetLoop(Some(LoopRegion { start: 0, end: 1_000 }))).unwrap();
++    assert_eq!(a.end_frame(), Some(1_000));
++
++    a.apply(Edit::SetTail { end: 4_500 }).unwrap();
++    assert_eq!(a.tail(), 4_500);
++    assert_eq!(a.end_frame(), Some(5_000), "dibulatkan ke atas ke bar");
++    assert_eq!(a.loop_region(), Some(LoopRegion { start: 0, end: 5_000 }));
++
++    // Clip audio yang lebih panjang tetap menang.
++    a.apply(Edit::Add { track: 0, sample: 0, start: 0, len: 7_200, offset: 0, gain: 1.0 }).unwrap();
++    assert_eq!(a.end_frame(), Some(8_000));
++
++    // Pattern dihapus: kembali mengikuti clip audio saja.
++    a.apply(Edit::SetTail { end: 0 }).unwrap();
++    assert_eq!(a.end_frame(), Some(8_000));
++    // Nilai raksasa dijepit, tidak meluap.
++    a.apply(Edit::SetTail { end: u64::MAX }).unwrap();
++    assert_eq!(a.tail(), MAX_FRAME);
++}
+diff -ruN -x target -x '*.orig' /tmp/orig/engine-jni/src/engine.rs work/engine-jni/src/engine.rs
+--- a/engine-jni/src/engine.rs	2026-12-07 21:50:47.000000000 +0000
++++ b/engine-jni/src/engine.rs	2026-12-08 00:17:52.186659887 +0000
+@@ -1315,6 +1315,22 @@
+     d.insts.last_mut().unwrap()
+ }
+ 
++/// Memberi tahu susunan di mana clip Pattern berakhir, supaya akhir lagu (`song_end`) dan loop
++/// ikut memanjang. Tanpa ini lagu yang isinya hanya pattern dianggap 1 bar (2 detik). Dilewati
++/// kalau nilainya sama dengan yang sudah tercatat (tanpa tukar-panas yang sia-sia); belum ada
++/// susunan = tidak ada yang diatur (kalau dimuat nanti, `set_patterns` dipanggil lagi).
++fn sync_pattern_tail(g: &mut Global) {
++    let end = g.vsynth.clips.iter().map(|c| c.start.saturating_add(c.len)).max().unwrap_or(0);
++    let cur = g
++        .editor
++        .as_ref()
++        .map(|e| e.arrangement().tail())
++        .or(g.arrangement.as_ref().map(|a| a.tail()));
++    if cur.is_some_and(|c| c != end) {
++        let _ = apply_edit(g, Edit::SetTail { end });
++    }
++}
++
+ /// Mengirim data note ke `Editor` kalau stream terbuka (kalau tidak, `open` yang menerapkannya).
+ fn push_notes(g: &mut Global) -> Result<(), String> {
+     let Some(rate) = g.loaded.as_ref().map(|l| l.sample_rate) else { return Ok(()) };
+@@ -1534,6 +1550,7 @@
+         return Err(e);
+     }
+     update_note_wants(&g.vsynth);
++    sync_pattern_tail(g);
+     Ok(count)
+ }
+ 
+@@ -2768,6 +2785,29 @@
+         std::fs::remove_dir_all(&d).unwrap();
+     }
+ 
++    /// Sesi yang isinya hanya pattern: akhir lagu dan loop harus mengikuti ujung pattern, bukan
++    /// berhenti di 1 bar (2 detik).
++    #[test]
++    fn pattern_only_song_end_follows_the_pattern_clip() {
++        let _l = lock();
++        new_session(48_000).unwrap();
++        assert_eq!(song_end(&global()), 96_000, "sesi kosong = 1 bar");
++        // 10 detik = 5 bar penuh pada laju 48 kHz
++        assert_eq!(set_patterns("C 0 480000 0 0\nN 0 1 60 255 0").unwrap(), 1);
++        assert_eq!(song_end(&global()), 480_000);
++        {
++            let g = global();
++            let lp = g.arrangement.as_ref().unwrap().loop_region();
++            assert_eq!(lp, Some(LoopRegion { start: 0, end: 480_000 }));
++        }
++        // ujung tidak pas di bar: dibulatkan ke atas
++        assert_eq!(set_patterns("C 0 100000 0 0\nN 0 1 60 255 0").unwrap(), 1);
++        assert_eq!(song_end(&global()), 192_000);
++        // pattern dihapus: kembali 1 bar
++        assert_eq!(set_patterns("").unwrap(), 0);
++        assert_eq!(song_end(&global()), 96_000);
++    }
++
+     #[test]
+     fn vsynth_start_point_is_clamped_stored_and_reset_by_a_new_sample() {
+         let _l = lock();
