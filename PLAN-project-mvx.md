@@ -241,6 +241,8 @@ Aturan kegagalan [usulan]:
 - Opsional: buka `.mvx` langsung dari file manager atau Bagikan.
 - **Lulus jika:** di HP, semua alur dicoba.
 
+**Ditulis 2026-12-09.** Di panel pengaturan: nama project, tombol Baru, Buka, Simpan, Simpan sebagai. Peringatan perubahan belum disimpan sebelum Baru dan Buka (membandingkan isi sekarang dengan saat terakhir disimpan/dibuka). Daftar Buka menampilkan waktu dan ukuran. Baru dan Buka membersihkan salinan lama di `impor`, `vsynth`, `sampler`. Belum dikerjakan: buka `.mvx` dari file manager, catatan folder `Projects` di root lain. **Belum dites di HP.**
+
 ### P8. Autosave (opsional)
 - Simpan cadangan otomatis, tawarkan pemulihan sesudah aplikasi tertutup mendadak.
 - Dikerjakan hanya kalau diminta.
