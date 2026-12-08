@@ -156,6 +156,11 @@ Tahap ini membuka akses yang belum ada. Tanpa ini P3 dan P5 tidak bisa jalan.
 - Tolak versi yang tidak dikenal dan isi yang rusak.
 - Tolak project yang melebihi batas mesin: 256 track, 4096 clip audio, 2048 clip Pattern, 30 kartu VocalSynth, 8 Sampler.
 - **Lulus jika:** tes di komputer, hasil tulis lalu baca sama persis. Satu file contoh versi 1 disimpan di repo sebagai fixture migrasi.
+  - **Ditulis 2026-12-09.** `MiniJson.kt`, `ProjectModel.kt` (`Project`, `ProjSample`, `ProjClip`, `ProjectCheck`), `ProjectJson.kt` (tulis/baca versi 1). Nomor sample di model adalah nomor di file; kartu Plugin menunjuk `samples/<file>`. Nomor clip Pattern dibuat ulang saat dibaca. Kunci tak dikenal diabaikan.
+  - Batas tambahan [usulan]: 1023 sample, `project.json` maks. 32 juta karakter, tempo 40..240.
+  - Slider volume master di layar utama dan master mixer menulis nilai yang sama (`nativeSetVolume`, lalu `syncMaster`), jadi cukup `mixer.masterVol`.
+  - Untuk P3: warna dan nomor Pattern untuk track di luar jumlah baris harus disaring dulu, kalau tidak Simpan ditolak.
+  - Tes: `tools/project-test/ProjectJsonTest.kt` lulus di komputer (kotlinc 2.0.21), fixture `tools/project-test/fixtures/project-v1.json`. Belum dibangun di Android; build GitHub yang membuktikan. Belum ada yang memanggilnya sampai P3/P4.
 
 ### P2. Paket .mvx
 - Membungkus `project.json` + audio ke ZIP, dan membongkarnya.
