@@ -243,6 +243,8 @@ Aturan kegagalan [usulan]:
 
 **Ditulis 2026-12-09.** Di panel pengaturan: nama project, tombol Baru, Buka, Simpan, Simpan sebagai. Peringatan perubahan belum disimpan sebelum Baru dan Buka (membandingkan isi sekarang dengan saat terakhir disimpan/dibuka). Daftar Buka menampilkan waktu dan ukuran. Baru dan Buka membersihkan salinan lama di `impor`, `vsynth`, `sampler`. Belum dikerjakan: buka `.mvx` dari file manager, catatan folder `Projects` di root lain. **Belum dites di HP.**
 
+**Ditulis 2026-12-09 (p7b): buka otomatis project terakhir.** Aplikasi mengingat file `.mvx` yang terakhir disimpan atau dibuka, lalu membukanya saat masuk lagi. Perubahan yang belum disimpan tidak ikut. "Baru" menghapus ingatan itu. File hilang: tampil pesan. Kalau percobaan sebelumnya tidak selesai, tidak dicoba lagi. **Belum dikompilasi dan belum dites di HP.**
+
 ### P8. Autosave (opsional)
 - Simpan cadangan otomatis, tawarkan pemulihan sesudah aplikasi tertutup mendadak.
 - Dikerjakan hanya kalau diminta.
