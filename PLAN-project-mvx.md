@@ -188,6 +188,9 @@ Tahap ini membuka akses yang belum ada. Tanpa ini P3 dan P5 tidak bisa jalan.
   - Kalau tidak, root = `Melvox V2 Library` di folder khusus app (`getExternalFilesDir`, atau `filesDir` bila tidak ada). Tetap jalan tanpa izin.
 - Karena root bisa berpindah saat izin baru diberikan, daftar project di P7 membaca root yang aktif sekarang. Project yang tersimpan di root lain tidak muncul sampai root itu aktif lagi [usulan: tampilkan catatan bila ada folder Projects di root lain].
 - **Lulus jika:** di HP, file `.mvx` muncul di `Melvox V2 Library/Projects/` (lihat lewat file manager atau panel Browser).
+  - **Ditulis 2026-12-09.** `ProjectCollect.kt` (Kotlin murni) menyusun draf; tombol "Simpan project" di panel pengaturan (di bawah "Muat clip"), isian nama, konfirmasi timpa, tulis di thread latar. `Projects` masuk `LIB_FOLDERS`, `.mvx` masuk `WANTED_RE`. Mixer, efek, dan kartu Plugin sudah ikut tersimpan (pemasangannya tetap P4..P6).
+  - Aturan "clip audio di track Pattern ditolak" dari P1 dihapus: tidak ada di rencana dan belum dipastikan app mencegahnya.
+  - Tes: `tools/project-test/ProjectCollectTest.kt` lulus di komputer. **Belum dikompilasi:** perubahan `MainActivity`, `BrowserPanel`, `PlaylistCanvasView`; build GitHub yang membuktikan. **Belum dites di HP.**
 
 ### P4. Buka: susunan
 
