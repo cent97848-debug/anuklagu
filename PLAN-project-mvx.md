@@ -216,6 +216,8 @@ Aturan kegagalan [usulan]:
 
 **Lulus jika:** di HP, susunan kembali sama sesudah aplikasi ditutup lalu dibuka.
 
+**Ditulis 2026-12-09.** `ProjectRestore.kt` (Kotlin murni, konversi laju sampel) dan tombol "Buka project". Yang dipasang: tempo, loop, track, warna, sample, clip audio, clip Pattern dan note. **Mixer, efek, dan kartu Plugin belum** (P5, P6); kartu lama dikosongkan, dan menimpa file yang baru dibuka diberi peringatan. `nativeSetPatterns` di mesin tidak memeriksa kartu instrumen. Cek ruang untuk salinan per kartu menyusul di P6.
+
 ### P5. Mixer dan efek
 - Simpan dan pasang volume, pan, mute, solo, arm, send, reverb (lama dan kiriman), memakai fungsi dari P0b.
 - Simpan dan pasang rantai efek berurutan: filter (maks. 4), reverb, EQ (5 band), compressor.
