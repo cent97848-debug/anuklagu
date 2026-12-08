@@ -223,12 +223,16 @@ Aturan kegagalan [usulan]:
 - Simpan dan pasang rantai efek berurutan: filter (maks. 4), reverb, EQ (5 band), compressor.
 - **Lulus jika:** di HP, tampilan dan suara sama seperti sebelum disimpan.
 
+**Ditulis 2026-12-09 (bersama P6).** Buka memasang mixer dan efek lewat `applyMixState`. **Belum dites di HP.**
+
 ### P6. Panel Plugin
 - **P6a. Sampler:** simpan dan pasang kartu, sample, 4 knob (dengan nama), power, slot.
 - **P6b. VocalSynth:** simpan dan pasang kartu, sample, Speed, Volume, titik start, power, nomor, slot.
 - Kartu lama dibersihkan dulu, lalu dipasang sesudah sesi baru, karena sesi baru mereset instrumen di mesin.
 - Sample VocalSynth diproses ulang saat dibuka (Speed dirender ulang), jadi tampilkan progresnya.
 - **Lulus jika:** di HP, kartu tampil sama dan note berbunyi sama seperti sebelum disimpan.
+
+**Ditulis 2026-12-09.** Buka memasang kartu Plugin (`applyPluginState`), tiap kartu dengan salinan sample sendiri; spectrogram VocalSynth dihitung ulang berurutan. Sample yang hanya dipakai kartu tidak dimuat sebagai sample playlist. Peringatan timpa dari P4 dihapus. **Belum dites di HP.**
 
 ### P7. Tampilan project
 - Menu Baru, Simpan, Simpan sebagai, Buka (daftar isi `Projects/` di root aktif, dengan nama, waktu simpan, ukuran).
