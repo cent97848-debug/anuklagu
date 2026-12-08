@@ -170,6 +170,10 @@ Tahap ini membuka akses yang belum ada. Tanpa ini P3 dan P5 tidak bisa jalan.
 - Batas keamanan: jumlah entri dan total ukuran hasil bongkar dibatasi [usulan angka: maks. 1024 entri, total tidak lebih dari ruang kosong dikurangi cadangan].
 - Cek ruang kosong sebelum menyimpan dan sebelum membongkar.
 - **Lulus jika:** tes di komputer, termasuk file rusak, hash tidak cocok, nama keluar folder, ZIP terlalu besar, penyimpanan gagal, dan audio kembar yang hanya masuk sekali.
+  - **Ditulis 2026-12-09.** `MvxPackage.kt`: `save(draft, sources, target)` (hitung hash, gabung audio kembar, arahkan ulang clip dan kartu, file sementara lalu ganti) dan `open(mvx, dest)` (cek nama, jumlah entri, ukuran, hash; kalau ditolak `dest` dihapus).
+  - Batas [usulan]: 1024 entri, cadangan ruang kosong 32 MB.
+  - Untuk P3/P4: `draft.samples[].file` boleh nama sementara asal unik, `sha256` boleh kosong. Cek ruang untuk salinan per kartu masih tugas P4. Keduanya dijalankan di thread latar.
+  - Tes: `tools/project-test/MvxPackageTest.kt` lulus di komputer (kotlinc 2.0.21), fixture `tools/project-test/fixtures/project-v1.mvx`. Belum dibangun di Android. Belum ada yang memanggilnya sampai P3/P4.
 
 ### P3. Simpan: susunan
 - Kumpulkan tempo, track (termasuk kosong), daftar sample (dari P0a), clip audio, dan clip Pattern.
